@@ -1,0 +1,423 @@
+# KALAPA Coconut Kaya: full recreation prompt
+
+Build a single-file, full-screen, scroll-driven landing page for a fictional artisanal coconut-jam brand called KALAPA. It has four "states" that play one after another on a fixed stage. Nothing scrolls natively.
+
+1. **Hero:** a scroll-scrubbed video of a coconut splitting and kaya pouring into a jar.
+2. **Lid drop and orbit callouts:** a real 3D jar takes over from the video, its lid drops on, it tilts, and coconut chunks and handwritten callouts appear around it.
+3. **3D flavour carousel:** the same 3D jar becomes the centre of a six-jar carousel.
+4. **Story:** a looping video of a hand dipping toast into the jar, with editorial text.
+
+Sections change with square-pixel dissolves, and the jar is a shared element that never swaps. Everything must match the specification below exactly.
+
+---
+
+## 1. Assets (use these exact URLs, do not re-host)
+
+The Higgsfield CloudFront base is `https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/` (written "HF" below).
+
+**Images.** Always load images through the resizing proxy:
+
+> `https://images.higgs.ai/?default=1&output=webp&url=<URL-encoded HF + file>&w=<width>&q=85`
+
+| Asset | File (append to HF) | How it is used |
+|---|---|---|
+| Hero poster K1 (whole coconut floating) | `hf_20261203_110247_1c233d48-f978-443f-b68a-6f1085fb7098.png` | Proxy at w=1920. Full-screen `<img>` with `object-fit: cover` under the hero canvas, shown until the first video frame is cached. |
+| Clip A, 60 fps (coconut splits, kaya pours, camera tilts down to the jar) | `hf_20261203_120117_9e31ff2f-d21c-4974-966e-41a3a6fb618a.mp4` | Scroll-scrubbed (see section 6). H.264, 1920×1080, 310 frames. |
+| Clip B, 60 fps (wide shot, jar fills to the rim, pour stops) | `hf_20261203_120121_343934eb-b6e7-448d-a3a3-c5ed272a4ce8.mp4` | Scroll-scrubbed. H.264, 1920×1080, 310 frames. |
+| Clip A fallback, 25 fps | `hf_20261203_110520_af03bfb7-b779-46ab-bf3a-d5153167e9cb.mp4` | Used only if the 60 fps file fails to decode (130 frames). |
+| Clip B fallback, 25 fps | `hf_20261203_110524_30f8b3f6-b9ee-47e6-8146-a3eef7d87e11.mp4` | Same as above. |
+| Story loop video (hand dips toast, kaya drip) | `hf_20261203_110526_347468cc-5a8d-4f36-b0c7-4fb8c9aaed48.mp4` | Muted, looping, playsinline, `crossorigin="anonymous"`, `object-fit: cover`, `object-position: 30% 50%`. |
+| Story poster | `hf_20261203_110405_4bf4c657-74df-4f8c-86a6-9b1183e7d58a.png` | Proxy at w=1920, set as the video poster. |
+| Coconut chunk sheet (5 chunks on a transparent background, 2048×2048) | `hf_20261203_110558_92470c32-4ba7-4f45-a855-64eddfb0a0b8.png` | Proxy at w=2048. Five CSS background-position crops (section 8). |
+| Jar still: Classic | `hf_20261203_110237_514d350d-72c2-4c09-b697-63160b8fc6ba.png` | Proxy at w=2048, `crossOrigin anonymous`. Its pixels are read to build the 3D label band (section 7). |
+| Jar still: Pandan | `hf_20261203_110336_e75370a1-6d99-42d2-8c84-5f16706e4fc6.png` | Same as above. |
+| Jar still: Gula Melaka | `hf_20261203_110339_75748393-5e42-4030-bb7a-e4c741d7bae7.png` | Same as above. |
+| Jar still: Coffee | `hf_20261203_110344_3717fca4-7883-4254-a765-f263ae5e1b46.png` | Same as above. |
+| Jar still: Salted | `hf_20261203_110347_e6edf1a7-d811-41e0-9d85-e25bee17ad39.png` | Same as above. |
+| Jar still: Ube | `hf_20261203_110350_c7bdb905-afa4-479f-bd4a-bdfa3784607a.png` | Same as above. |
+
+**3D jar models.** These are compressed GLBs (meshopt geometry, WebP textures, about 125k triangles, about 1 MB each), served from jsDelivr with a pinned tag:
+
+> `https://cdn.jsdelivr.net/gh/MahumSamar/kalapa-jars@v1/jar-<key>.glb`
+
+The keys are `classic`, `pandan`, `gula`, `coffee`, `salted` and `ube`.
+
+**Libraries.** Load three.js 0.170.0 through an import map:
+- `three` → `https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js`
+- `three/addons/` → `https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/`
+
+Use `GLTFLoader` with `MeshoptDecoder` (from `three/addons/libs/meshopt_decoder.module.js`) and `RoomEnvironment`.
+
+## 2. Fonts
+
+All three fonts are on Google Fonts. In the standalone file they are embedded as base64 WOFF2 with `font-display: swap`.
+
+| Family | Use | Weights |
+|---|---|---|
+| **Cormorant Garamond** (variable, 300–700) | All serif titles and the big stat numbers. Weight 500, uppercase, letter-spacing .2em. | 500 |
+| **Parisienne** | Every handwritten script line: subtitles, callouts, flavour names. | 400 |
+| **Figtree** (variable, 300–900) | Nav labels, body copy, buttons, hint. | 500, 600 |
+
+Fallbacks are Georgia (serif), cursive (script) and system-ui (sans). Every serif title gets `padding-left: .2em` so the letter-spacing stays optically centred.
+
+## 3. Colour tokens and scaling
+
+| Token | Hex | Where |
+|---|---|---|
+| ink | #51372B | All dark text, nav, ring stroke, callout dots |
+| hero | #DED5C4 | Hero stage and the mobile frame fades |
+| white | #F6F3EE | Lid-drop stage (the white dissolve colour) |
+| orbit | #EEE8DC | Orbit stage |
+| dark | #17130A | Carousel stage (the dark dissolve colour) |
+| story | #E7DFD2 | Story stage (the cream dissolve colour) |
+| cream | #F3EEE6 | Carousel text and "Add to basket" pill |
+| body brown | #6a4f42 | Story paragraph and stat labels |
+| pill text | #1d150c | Text on the cream pill |
+
+Glow and ink colour per flavour:
+
+| Flavour | Glow | Ink |
+|---|---|---|
+| Classic | #E0A85C | #EBBE7C |
+| Pandan | #86BC52 | #AED482 |
+| Gula Melaka | #B0612C | #D9965E |
+| Coffee | #8A5534 | #CFA07A |
+| Salted | #EDE3CC | #F4EDDF |
+| Ube | #8C4FD4 | #BE92F2 |
+
+**Scaling.** The design is drawn on a 1440×900 canvas.
+- CSS unit `--u = min(100vw/1440, 100vh/900)`. In JS, `U` is the same value.
+- Every desktop size is written as `calc(N * var(--u))`, with a px minimum where noted.
+- "Mobile" means width < 820 px and portrait. It uses a second unit, `uM = min(VW/390, VH/844)`.
+
+**Page shell.**
+- `html` and `body` fill the screen: `overflow: hidden`, `overscroll-behavior: none`, `touch-action: none`, background `#DED5C4`, antialiased.
+- One `#stage` is `position: fixed; inset: 0`.
+- Every layer is `position: absolute; inset: 0; pointer-events: none`.
+
+## 4. Layer stack (bottom to top)
+
+| # | Layer | What it is |
+|---|---|---|
+| 1 | `#bg` | Solid stage colour, set every frame by state. |
+| 2 | `#heroImg` | The K1 poster, full screen, `object-fit: cover`. |
+| 3 | `#heroCv` | Canvas that draws the cached hero video frame. |
+| 4 | `#story` | Contains `#storyVid`. |
+| 5 | `#dissA` | Canvas for the pixel dissolves that sit *under* the 3D jar (white and dark). |
+| 6 | `#glow` | Coloured glow pool under the centre carousel jar. Border-radius 50%, `filter: blur(18u)`, `mix-blend-mode: screen`. |
+| 7 | `#orbitBack` | SVG dotted ring: one `<circle>`, no fill. Stroke #51372B at stroke-opacity .38, width 1.3, dasharray "1.2 6.5", round caps. |
+| 8 | `#gl` | three.js canvas: transparent, antialiased, `powerPreference: high-performance`. |
+| 9 | `#orbit` | Orbit title, subtitle and 5 callouts. |
+| 10 | `#chunks` | 5 coconut chunk divs. |
+| 11 | `#dissB` | Canvas for the exit dissolve that sits *over* the jars (cream). |
+| 12 | `#car` | Carousel text and controls. |
+| 13 | `#storyUI` | Story text column. |
+| 14 | `#nav` | Top navigation. |
+| 15 | `#hint` | "SCROLL" hint. |
+
+**Hide idle canvases.** A dissolve canvas is redrawn only when its progress, colour or centre changes, and gets `visibility: hidden` whenever its progress is 0. The WebGL canvas renders only when T, the viewport size or the number of visible or ready jars changes, and gets `visibility: hidden` when no jar is visible. Empty full-screen layers must never stay composited: on integrated GPUs they drop the page to about 19 fps.
+
+## 5. DOM and exact copy
+
+**Nav** (`#nav`, height 110u, `pointer-events: auto`, fades out as `1 − seg(T, 0, .3)`):
+
+| Element | Position | Type and content |
+|---|---|---|
+| Left | top 34u, left 42u | "EN / ID", Figtree 500, size max(11px, 12u), letter-spacing .14em, colour ink. |
+| Right | top 34u, right 42u | "MENU" plus a hamburger. The hamburger is an `<i>`, width 20u (min 16px), height 7u (min 6px), with a 1.4px ink border top and bottom. Gap 12u. Cursor pointer. |
+| Centre | top 16u, `translateX(-50%)` | A palm-leaf emblem SVG above the wordmark. The SVG has viewBox 0 0 40 30, ink stroke width 1.3, round caps, width 34u (min 24px), margin-bottom 4u. Its paths are a curved stem (M6 27 C14 21 22 13 33 4) plus four pairs of leaflets along it. Below it, "KALAPA" in Cormorant 500 uppercase, letter-spacing .2em, size max(17px, 26u), line-height 1. |
+
+**Hint** (`#hint`): "SCROLL", centred at bottom 26u.
+- Figtree 500, size max(10px, 11u), letter-spacing .24em, ink.
+- Opacity `.6 × (1 − seg(heroP, 0, .06))`, and 0 once T > 0.
+
+**Orbit** (`#orbit`), all centred with `translateX(-50%)`, nowrap:
+- Title: "COCONUT KAYA", serif, size max(20px, 36u), line-height 1.
+- Subtitle: "stirred for four slow hours", Parisienne, size max(17px, 30u).
+- Five callouts in Parisienne, size max(15px, 24u), ink. Each has a dot `<b>`: .22em circle, ink, opacity .8, margin 0 .35em. The dot sits on the side facing the jar.
+
+| Callout | Dot side | Position (in ring radii from the jar centre) |
+|---|---|---|
+| "Pandan-scented" | dot after the text; text right-aligned to the anchor | (−1.14, −.5) |
+| "No preservatives" | dot before the text; left-aligned | (1.05, −.78) |
+| "Fresh coconut milk" | dot after the text; right-aligned | (−1.12, .5) |
+| "Free-range eggs" | dot before the text; left-aligned | (1.13, .42) |
+| "Four ingredients" | dot before the text; left-aligned | (.5, 1.02) |
+
+**Carousel** (`#car`, colour cream), all centred with `translateX(-50%)`, nowrap:
+- Title: "MADE BY THE SPOON", serif, size max(20px, 36u).
+- Subtitle: "one clay pot at a time", Parisienne, size max(16px, 25u).
+- Flavour name in Parisienne, size max(24px, 38u), coloured with that flavour's ink.
+- Description in Figtree, size max(12px, 15u), line-height 1.3, rgba(243,238,230,.88).
+- A control row (flex, gap 110u, `pointer-events: auto`):
+  - Left arrow button: 40u circle (min 32px), 1.2px border rgba(243,238,230,.75), transparent background, cream chevron SVG at 40% size (path "M10 3 5 8l5 5", stroke 1.6).
+  - Cream pill "Add to basket": Figtree 600, size max(12px, 14u), padding 13u 26u, min-height 32px, radius 999px, background #F3EEE6, text #1d150c.
+  - Right arrow button: same as the left, path "m6 3 5 5-5 5".
+
+Flavour order, names and descriptions:
+
+| # | Name | Description |
+|---|---|---|
+| 0 | Classic | "Fresh coconut milk and eggs, stirred until silky." |
+| 1 | Pandan | "Fresh pandan leaves, stirred in for a soft green perfume." |
+| 2 | Gula Melaka | "Dark palm sugar, cooked low until deep and glossy." |
+| 3 | Coffee | "Slow-roasted kopi beans folded into silky kaya." |
+| 4 | Salted | "A pinch of sea salt over fresh coconut cream." |
+| 5 | Ube | "Purple yam, cooked low until smooth and velvety." |
+
+**Story** (`#storyText`, at left 55.5%, top 24%, width min(40vw, 520u)), from top to bottom:
+1. Title "FROM A HAWKER / STALL" on two lines: serif, size max(22px, 40u), line-height 1.12.
+2. Script "to your weekend table": size max(18px, 31u), margin-top 10u.
+3. Paragraph "A traditional recipe, passed down through generations. Made with simple, natural ingredients, for a rich, creamy taste that brings people together.": Figtree, size max(13px, 16u), line-height 1.6, colour #6a4f42, max-width 440u, margin-top 22u.
+4. A 1px rule, rgba(81,55,43,.18), margin 30u 0 26u.
+5. Three equal-width stats: Cormorant 500 numbers at size max(28px, 48u), with Figtree labels at size max(12px, 15u) in #6a4f42, margin-top 4u. The stats are "5 / ingredients", "30 / jars a batch" and "250g / every jar".
+6. Dark pill "Shop now": background ink, text #F3EEE6, same pill metrics as above, margin-top 34u.
+
+## 6. State machine, timing and input
+
+**Variables.**
+- `heroP`: the hero scrub progress, 0–1.
+- `heroTarget`: where `heroP` is easing towards.
+- `T`: a continuous state value. The page is a pure function of (heroP, T).
+
+| T | State |
+|---|---|
+| 0 | Hero end |
+| 1 | Lid on, jar on the white stage |
+| 2 | Orbit |
+| 3 | Carousel centred on Classic |
+| 4 | Pandan |
+| 5 | Gula Melaka |
+| 6 | Coffee |
+| 7 | Salted |
+| 8 | Ube |
+| 9 | Story |
+
+`Tt` is T's target. Each frame, T moves toward Tt at the current segment's own speed, never crossing an integer boundary in one frame. dt is capped at 0.1 s.
+
+| Segment | 0→1 | 1→2 | 2→3 | 3→4 … 7→8 | 8→9 |
+|---|---|---|---|---|---|
+| Duration (s) | 1.2 | 1.8 | 1.6 | 0.75 each | 2.0 |
+
+With reduced motion, every segment takes 0.25 s.
+
+**Hero scrub.**
+- While T = Tt = 0, each wheel delta adds `deltaY / 2400` to heroTarget, clamped to 0–1. Line-mode deltas are multiplied by 40.
+- `heroP` eases each frame by `heroP += (heroTarget − heroP) × (1 − e^(−7·dt))`.
+- The first 66% of the scrub (SPLIT = .66) maps linearly to clip A's frames, and the rest to clip B's frames. That gives a hard cut from A's close-up to B's wide shot, as in the reference.
+- When heroTarget ≥ 1, heroP > .985 and the direction is down, set Tt = 1. This hand-off counts as a step.
+
+**Stepped states.** After the hero, input steps one state per gesture:
+- A new gesture is any of these:
+  - 180 ms with no wheel events;
+  - a spike out of momentum: |delta| > max(14, 1.8 × the decaying recent peak), where the peak decays by ×0.9 per event;
+  - still scrolling (|delta| > 8) 1.5 s after the last step.
+- A step is allowed only when T = Tt and enough time has passed since the last step: 350 ms normally, 1100 ms between carousel states.
+- A gesture that comes in while a transition is playing is **queued**, one deep, and fires as soon as it can, within 1.6 s. It is never dropped. This stops trackpad momentum from locking the page.
+- Hero momentum must not also step past the lid.
+- Stepping back from T = 1 to 0 sets heroTarget to .97, so the video visibly rewinds.
+
+**Other input.**
+- **Touch:** a drag scrubs the hero (delta × 2.4 / 2400). After the hero, 70 px of accumulated drag is one step per touch.
+- **Keys:** ArrowDown, PageDown and Space go forward; ArrowUp and PageUp go back. In the hero each key press moves .16 of the scrub.
+- **Carousel arrows:** step between T = 3 and 8 when T is idle.
+
+**Easing functions.**
+- easeOutCubic, easeOutQuart and easeInOutCubic.
+- easeOutBack(t, s) = 1 + (s+1)(t−1)³ + s(t−1)².
+- `seg(t, a, b) = clamp((t − a)/(b − a), 0, 1)`.
+
+**Stage colour by T.**
+
+| T | Colour |
+|---|---|
+| ≤ .45 | #DED5C4 |
+| .45 to 1 | #F6F3EE |
+| 1 to 2.35 | Mixes from #F6F3EE to #EEE8DC with easeOutCubic(seg(T, 1, 1.15)) |
+| > 2.35 | #17130A |
+| > 8.45 | #E7DFD2 |
+
+## 7. 3D jars (three.js)
+
+**Renderer and scene.**
+- ACESFilmic tone mapping, exposure 1.05, sRGB output, pixel ratio min(DPR, 2).
+- `scene.environment` = PMREM of `RoomEnvironment` at blur .04.
+- One directional light, intensity .9, at (−3, 5, 6).
+
+**Camera and screen-space placement.**
+- PerspectiveCamera with fov 18 at z = 10, looking down −Z.
+- World units per screen pixel: `WPP = 2·10·tan(9°) / VH`.
+- A jar pose {x, y, h, rz} in px is placed at `((x − VW/2)·WPP, (VH/2 − y)·WPP, 0)`, scaled by `h·WPP`, and rotated rz degrees about Z.
+
+**Mesh preparation (per GLB).**
+- Take the first mesh and convert its quantised position, normal and uv attributes to Float32. Apply its world matrix.
+- Centre it on its bounding box and scale it to height 1, so the jar spans y −.5 to .5.
+- **Split the lid by triangle centroid:** centroid y > .365 goes to the lid, the rest to the body.
+- The hierarchy is root (pose) → spin group (Y rotation) → body mesh and a lid group (its y is the lid lift).
+- Clone the material for the body and the lid. Dim a jar by setting `material.color` to a grey scalar.
+
+**Crisp label band.** The scanned GLB texture blurs small type, so each jar gets a new label built from its own still:
+1. Find the jar silhouette with a pixel threshold of 70 against the background colour sampled at x = 40 and x = W−41.
+2. The label spans the jar's height fractions .330 to .804.
+3. Find the label's left and right edges at its middle row (threshold 60).
+4. Unwrap the label onto a 2048-wide canvas, with height = 2048 / (2π·r·1.012 / .5). For each column u, set θ = (u/2048 − .5)·2π. Skip it when |θ| > 74°. Otherwise sample the source column at `cx + sin θ · r`, with alpha fading to 0 over the last 10°. Fill the background with the median kraft colour.
+5. Flatten the studio shading: build a brightness profile from plain-paper rows near the top of the label (fractions .04–.1), smooth it three times with a ±20 px box filter, and multiply each column by pmax/profile, clamped to 1–1.7.
+6. Map it onto an open CylinderGeometry: radius = 1.012 × the jar's widest radius in y −.17 to .07, 160 segments, thetaStart −π. Use a MeshStandardMaterial with roughness .86 and metalness 0, anisotropy 8, sRGB. Position it between the label's top and bottom fractions with .01 padding.
+
+**Loading.**
+- Load the jars one at a time, waiting one frame between heavy steps.
+- Then pre-upload every texture, one per frame (`renderer.initTexture`), and run `compileAsync` with every jar briefly visible. This keeps the lid drop free of first-use hitches.
+
+**Poses.**
+
+| Pose | Desktop | Mobile |
+|---|---|---|
+| Hero (matches the jar in clip B's last frame) | Jar body width = .209 of the drawn frame width; bottom at .800 of frame height; centre x at .4995 of frame width. Height = bodyWidth / (GLB aspect, about .735). | Same rule, on the mobile frame fit. |
+| Orbit | x = VW/2, y = .455·VH, h = 420u, rz = −15° | y = .4·VH, h = 210·uM |
+| Carousel | x = VW/2, y = .45·VH, h = 340u, rz = 0 | y = .43·VH, h = 230·uM |
+
+**Motion by T.**
+- **0 < T ≤ 1, lid drop:**
+  - The jar sits at the hero pose. The lid is hidden until T = .45.
+  - lp = seg(T, .45, .85). Lid lift = (1 − easeOutBack(lp, 1.15)) × ((y + h)/h + .2) jar heights. It falls from above the screen and seats with a small overshoot.
+- **1 < T ≤ 2:** pose = lerp(hero, orbit, easeInOutCubic(seg(T, 1, 1.4))). The jar shrinks slightly into place and tilts to −15°.
+- **2 < T < 3:**
+  - The centre jar moves with pose lerp(orbit, carousel, easeInOutCubic(seg(T, 2.2, 2.8))), straightening to 0°.
+  - Jars 1–5 enter with e = easeOutQuart(clamp(seg(T, 2.3, 3)·1.3 − .06·i)). Each slides in from the right by (1 − e)·.75·VW and spins a full extra turn, (1 − e)·2π.
+- **T ≥ 3, carousel row:**
+  - k = min(floor(T − 3), 4), frac = T − 3 − k, pos = k + easeOutQuart(frac). At T ≥ 8, pos = 5.
+  - For jar i, d = i − pos.
+
+  | Property | Value for jar i |
+  |---|---|
+  | Slot x offset | Lerped through [0, .17, .29, .39, .475, .55]·VW by \|d\|, sign of d |
+  | Scale | Lerped through [1, .68, .64, .6, .57, .54] |
+  | y | carY − (1 − scale)·h·.06 |
+  | Tilt rz | −sign(d)·(12·min(\|d\|, 1) + 2·max(\|d\| − 1, 0))°, so left jars lean left and right jars lean right |
+  | Brightness | max(.18, lerp(1, .3, clamp(\|d\|)) − .04·max(\|d\| − 1, 0)) |
+  | Y spin | −2π·(1 − easeOutQuart(frac)) while gliding, plus the entry turn, minus clamp(d·.22, ±.5). Every jar turns a full revolution as it slides, showing its side and back, then settles front-on with a slight inward angle. |
+  | Centre sway | When \|d\| < .5: rz += sin(2π·frac)·(1 − frac)·5° |
+
+- **Exit:** the GL canvas fades out as 1 − seg(T, 8.25, 8.45). Hide all jars when T > 8.45.
+
+## 8. Orbit details
+
+- Ring radius = orbit h × .64 (desktop) or .66 (mobile). It's an SVG sized 2r+4, centred on the jar.
+- Ring opacity: easeOutCubic(seg(T, 1.1, 1.4)).
+- **Chunks:** five divs cropping the 2048 sheet with background-size and background-position. Crop boxes [x, y, w, h] are:
+  - [117, 395, 533, 556]
+  - [775, 322, 513, 650]
+  - [1425, 439, 521, 518]
+  - [345, 1126, 556, 585]
+  - [1124, 1141, 565, 585]
+- Chunk display width: 78u (desktop) or 54·uM (mobile). Height keeps the crop's ratio.
+- Chunk centres in ring radii, with base rotation:
+
+  | Chunk | Position | Rotation |
+  |---|---|---|
+  | 1 | (−.62, −.6) | 14° |
+  | 2 | (.6, −.62) | −22° |
+  | 3 | (.98, .1) | 8° |
+  | 4 | (.66, .66) | −12° |
+  | 5 | (−.7, .62) | 18° |
+
+- **Chunk pop-in:** p = seg(T, 1.12 + .05i, 1.35 + .05i). Scale = lerp(.6, 1, easeOutBack(p, 1.6)); opacity = easeOutCubic(p).
+- **Idle bob** (continuous, wall-clock time t in seconds):
+  - translateY = sin(2.1t + 1.7i)·4·max(U, .6) px.
+  - Rotation = base + sin(1.6t + i)·4°.
+  - The chunks bob in place. They do not orbit.
+- **Title reveal:** seg(T, 1.05, 1.5), blur 10 px → 0. **Subtitle:** seg(T, 1.12, 1.55), blur 8.
+- **Callouts:** seg(T, 1.22 + .12i, 1.48 + .12i), blur 6, opacity only.
+- **Positions:** the title's top sits 58u below the bottom of the ring (mobile: .78r below it). The subtitle is 10·max(U, .6) below the title.
+- The whole orbit layer fades as 1 − seg(T, 2, 2.2) and is hidden outside 1 < T < 2.35.
+- **reveal(el, p, dy, blur):** opacity = easeOutCubic(p), translateY = (1 − e)·dy·max(U, .6) px, blur = (1 − e)·blur px.
+
+## 9. Pixel dissolves
+
+**Cells.**
+- Square cells of side cs = max(9, round(.012·VW)) px, covering the viewport.
+- Each cell gets a fixed random threshold from a Park–Miller generator seeded with 7 (seed = seed·16807 mod 2147483647).
+- At progress p, a cell is filled (drawn at cs+1 px to avoid seams) when `.6·(distance from the centre / max corner distance) + .4·random < p`.
+- The fill spreads outward from the jar with a dithered edge.
+
+**Uses.**
+
+| Dissolve | Canvas | Window | Colour | Centre |
+|---|---|---|---|---|
+| White | `#dissA` | p = easeInOutCubic(seg(T, 0, .45)) | #F6F3EE | Hero jar |
+| Dark | `#dissA` | p = easeInOutCubic(seg(T, 2, 2.35)) | #17130A | Orbit jar |
+| Cream | `#dissB` (over the jars, so the centre jar breaks into pixels) | p = easeInOutCubic(seg(T, 8, 8.45)) | #E7DFD2 | Carousel jar |
+
+With reduced motion, a dissolve snaps at p = .5.
+
+## 10. Hero video pipeline
+
+Generated clips have few keyframes, so seeking is unusable for scrubbing. Instead:
+
+**Caching (runs in a Web Worker).**
+- The worker fetches each MP4 progressively: a HEAD request for the length, a Range request for the last 256 KB (the moov atom is at the end of the file), then a Range request for the body, read as a stream.
+- A minimal MP4 demuxer reads stsd/avcC (or hvcC), stsz, stsc, stco/co64 and stss to get the codec string, the description and the samples.
+- WebCodecs `VideoDecoder` decodes each sample as soon as its bytes arrive. No more than 12 frames are in flight.
+- Each frame becomes `createImageBitmap(frame, {resizeWidth: 1440, resizeHeight: 810, resizeQuality: high})`. That bitmap is transferred round-robin to 3 nested encoder workers. Each draws it on a `willReadFrequently` OffscreenCanvas (CPU) and returns a JPEG blob at quality .85.
+- Clip A downloads first and clip B starts after it. The first frames are ready in about 2 s.
+- If WebCodecs fails, fall back to the 25 fps clips: play a `<video>` at 2× with `requestVideoFrameCallback`, capture frames, and fill any gaps by seeking.
+
+**Display.**
+- The frame index comes from heroP, and a second index from heroTarget.
+- The frames between the current and target index (up to 28 ahead, plus 2 behind) are decoded in parallel with `createImageBitmap` (at most 10 at once). Keep at most about 40 bitmaps and evict the far ones.
+- Draw the ready bitmap closest to the needed frame, and only when it changes. If the needed frame isn't cached yet, use the nearest cached one.
+
+**Fit.**
+- Desktop: cover. s = max(VW/1920, VH/1080), centred.
+- Mobile: s = min(1.9·VW, 1.15·VH)/1920, centred horizontally, frame centre at 46% of VH. 90 px linear fades into #DED5C4 at the frame's top and bottom edges.
+
+The hero canvas and poster are visible only while T < .45. Once T > 0, the canvas holds the last frame of clip B.
+
+## 11. Carousel UI timing
+
+- Visible only when 2.3 < T < 8.5.
+- **Title:** reveal(seg(T, 2.55, 2.95)·(1 − seg(T, 8, 8.25)), dy 14, blur 6).
+- **Subtitle:** reveal(seg(T, 2.6, 3)·same fade-out, dy 14).
+- **Name and description:**
+  - Opacity = seg(T, 2.65, 3)·(1 − seg(T, 8, 8.25))·(1 − sin(π·frac)). They dip out mid-glide and come back.
+  - translateY = (1 − opacity)·10 px.
+  - The text swaps to round(pos) and the name takes that flavour's ink colour.
+- **Control row:** reveal(seg(T, 2.7, 3.05)·fade-out, dy 14). It accepts clicks only when 3 ≤ T ≤ 8.
+- **Glow:** width 1.25h, height .3h, centred at y = carY + .47h. `radial-gradient(closest-side, <colour>, transparent)`. The colour lerps between the floor(pos) and ceil(pos) flavour glows. Opacity = seg(T, 2.5, 3)·(1 − seg(T, 8, 8.3)).
+- **Layout:**
+  - Title top at .075·VH (mobile .08·VH).
+  - Subtitle 12·max(U, .6) below the title.
+  - Name at the jar's bottom + 46·max(U, .55) (mobile 34).
+  - Description 10·max(U, .6) below the name.
+  - Control row 22·max(U, .6) below the description.
+
+## 12. Story timing
+
+- Visible when T > 8.4. The video starts playing, and its src and poster are set on first entry. It pauses when you leave.
+- Video opacity: easeOutCubic(seg(T, 8.45, 8.7)).
+- Title: reveal(seg(T, 8.55, 8.8), dy 0, blur 10).
+- Each following element (subtitle, paragraph, rule, the three stats, pill) reveals at seg(T, 8.6 + .035i, 8.8 + .03i) with dy 16, top to bottom and left to right, so the last one (the pill, i = 6) is fully in at T = 8.98, before the story state settles at T = 9.
+
+## 13. Mobile (portrait, < 820 px)
+
+- **Story:** the video becomes the top 54% of the screen. The text spans left 7vw to right 7vw at top 56%, and the paragraph has no max-width.
+- **Carousel:** the control-row gap is 22vw. The description wraps, centred, at 84vw. Slot offsets are [0, .62, 1.05, 1.4, 1.7, 2.0]·.55·VW, so the side jars run off-screen.
+- **Callouts:** move above and below the ring, at ring-radius positions (−.48, −1.32), (.52, −1.16), (−.5, 1.2), (.5, 1.36) and (0, 1.56). They are clamped 8 px inside the screen, at font size 15·uM.
+- **Poses and hero:** as in sections 7 and 10.
+
+## 14. Reduced motion
+
+Each T segment takes 0.25 s and dissolves snap. All content and states stay the same.
+
+## 15. Acceptance checklist
+
+1. Scrolling the hero scrubs smoothly forward and back through the 60 fps clips, with no skipped frames once they are cached. Clip A's close-up cuts hard to clip B's wide shot at 66%.
+2. At the end, the 3D jar sits exactly over the video jar. A white pixel dissolve grows from the jar, and the black lid drops from above the screen and seats with a small bounce.
+3. One more gesture: the stage warms to #EEE8DC, the jar shrinks and tilts to −15°, the dotted ring and 5 chunks pop in and bob, the title sharpens from a blur, and the 5 script callouts fade in one by one.
+4. Next gesture: a dark pixel dissolve. The same jar straightens into the carousel centre while 5 jars slide in from the right, spinning. The glow pool and text appear.
+5. Each gesture or arrow moves one flavour: the whole row glides and every jar turns a full revolution. The side jars lean outward and dim, the centre jar sways as it settles, and the glow colour and name change.
+6. After Ube, the next gesture breaks the centre jar into cream pixels, and the story video and text reveal in sequence.
+7. Scrolling up reverses everything exactly, all the way back to the whole coconut.
+8. Trackpad momentum never locks the page. A gesture made during a transition plays when the transition ends.
+9. 60 fps on an integrated-GPU laptop after loading. No idle full-screen layer stays visible.
+10. Desktop, tablet (768×1024) and phone (390×844) layouts all keep every element on screen.

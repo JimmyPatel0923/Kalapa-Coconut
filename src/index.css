@@ -1,0 +1,551 @@
+@import "tailwindcss";
+
+:root {
+  --u: min(calc(100vw / 1440), calc(100vh / 900));
+  --ink: #51372B;
+  --hero: #DED5C4;
+  --white: #F6F3EE;
+  --orbit: #EEE8DC;
+  --dark: #17130A;
+  --story: #E7DFD2;
+  --cream: #F3EEE6;
+  --body-brown: #6a4f42;
+  --pill-text: #1d150c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: var(--hero);
+  color: var(--ink);
+  font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+}
+
+.script {
+  font-family: 'Parisienne', cursive;
+  font-weight: 400;
+}
+
+/* Layer 1: Background */
+#bg {
+  background: var(--hero);
+}
+
+/* Layer 2 & 3: Hero Poster & Canvas */
+#heroImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#heroCv {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Layer 4: Story Video */
+#story {
+  visibility: hidden;
+  overflow: hidden;
+}
+
+#storyVid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 30% 50%;
+  opacity: 0;
+  display: block;
+}
+
+/* Layer 5 & 11: Pixel Dissolve Canvases */
+#dissA,
+#dissB {
+  width: 100%;
+  height: 100%;
+  display: block;
+  visibility: hidden;
+}
+
+/* Layer 6: Carousel Glow Pool */
+#glow {
+  position: absolute;
+  inset: auto;
+  border-radius: 50%;
+  filter: blur(calc(18 * var(--u)));
+  mix-blend-mode: screen;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Layer 7: Orbit Dotted Ring */
+#orbitBack {
+  visibility: hidden;
+}
+
+#orbitRing {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+}
+
+/* Layer 8: Three.js WebGL Canvas */
+#gl {
+  width: 100%;
+  height: 100%;
+  display: block;
+  visibility: hidden;
+}
+
+/* Layer 9: Orbit Text & Callouts */
+#orbit {
+  visibility: hidden;
+  color: var(--ink);
+}
+
+#orbitTitle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: max(20px, calc(36 * var(--u)));
+  line-height: 1;
+  margin: 0;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+#orbitSub {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: max(17px, calc(30 * var(--u)));
+  line-height: 1.15;
+  margin: 0;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+.callout {
+  position: absolute;
+  white-space: nowrap;
+  font-size: max(15px, calc(24 * var(--u)));
+  line-height: 1.15;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  will-change: opacity, filter;
+}
+
+.callout b {
+  display: inline-block;
+  width: 0.22em;
+  height: 0.22em;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.8;
+  margin: 0 0.35em;
+  flex-shrink: 0;
+}
+
+/* Layer 10: Coconut Chunks */
+#chunks {
+  visibility: hidden;
+}
+
+.chunk {
+  position: absolute;
+  background-repeat: no-repeat;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Layer 12: Carousel UI */
+#car {
+  visibility: hidden;
+  color: var(--cream);
+}
+
+#carTitle,
+#carSub,
+#carName,
+#carDesc,
+#carControls {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  margin: 0;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+#carTitle {
+  font-size: max(20px, calc(36 * var(--u)));
+  line-height: 1;
+}
+
+#carSub {
+  font-size: max(16px, calc(25 * var(--u)));
+  line-height: 1.15;
+}
+
+#carName {
+  font-size: max(24px, calc(38 * var(--u)));
+  line-height: 1.15;
+}
+
+#carDesc {
+  font-size: max(12px, calc(15 * var(--u)));
+  line-height: 1.3;
+  color: rgba(243, 238, 230, 0.88);
+  text-align: center;
+}
+
+#carControls {
+  display: flex;
+  align-items: center;
+  gap: calc(110 * var(--u));
+  pointer-events: none;
+}
+
+.car-arrow {
+  width: max(32px, calc(40 * var(--u)));
+  height: max(32px, calc(40 * var(--u)));
+  border-radius: 50%;
+  border: 1.2px solid rgba(243, 238, 230, 0.75);
+  background: transparent;
+  color: var(--cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: border-color 180ms ease, transform 180ms ease, opacity 180ms ease;
+}
+
+.car-arrow:hover:not(:disabled) {
+  border-color: var(--cream);
+  transform: scale(1.06);
+}
+
+.car-arrow:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.car-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.car-arrow svg {
+  width: 40%;
+  height: 40%;
+  display: block;
+}
+
+.kalapa-pill {
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: max(12px, calc(14 * var(--u)));
+  line-height: 1;
+  padding: calc(13 * var(--u)) calc(26 * var(--u));
+  min-height: 32px;
+  border-radius: 999px;
+  border: none;
+  background: var(--cream);
+  color: var(--pill-text);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+}
+
+.kalapa-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+.kalapa-pill:active {
+  transform: scale(0.97);
+}
+
+.kalapa-pill-dark {
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* Layer 13: Story UI */
+#storyUI {
+  visibility: hidden;
+  color: var(--ink);
+}
+
+#storyText {
+  position: absolute;
+  left: 55.5%;
+  top: 24%;
+  width: min(40vw, calc(520 * var(--u)));
+}
+
+#storyTitle {
+  font-size: max(22px, calc(40 * var(--u)));
+  line-height: 1.12;
+  margin: 0;
+  padding-left: 0;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+}
+
+#storySub {
+  font-size: max(18px, calc(31 * var(--u)));
+  line-height: 1.15;
+  margin: calc(10 * var(--u)) 0 0 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#storyPara {
+  font-size: max(13px, calc(16 * var(--u)));
+  line-height: 1.6;
+  color: var(--body-brown);
+  max-width: calc(440 * var(--u));
+  margin: calc(22 * var(--u)) 0 0 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#storyRule {
+  height: 1px;
+  width: 100%;
+  background: rgba(81, 55, 43, 0.18);
+  margin: calc(30 * var(--u)) 0 calc(26 * var(--u)) 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#storyStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(12 * var(--u));
+}
+
+.story-stat {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.story-stat-num {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 500;
+  font-size: max(28px, calc(48 * var(--u)));
+  line-height: 1;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.story-stat-lbl {
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-size: max(12px, calc(15 * var(--u)));
+  color: var(--body-brown);
+  margin-top: calc(4 * var(--u));
+}
+
+#storyCtaWrap {
+  margin-top: calc(34 * var(--u));
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* Layer 14: Top Nav */
+#nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: auto;
+  height: calc(110 * var(--u));
+  pointer-events: auto;
+  color: var(--ink);
+  z-index: 14;
+}
+
+#navLang {
+  position: absolute;
+  top: calc(34 * var(--u));
+  left: calc(42 * var(--u));
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: max(11px, calc(12 * var(--u)));
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: none;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#navBrand {
+  position: absolute;
+  top: calc(16 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+#navEmblem {
+  width: max(24px, calc(34 * var(--u)));
+  height: auto;
+  margin-bottom: calc(4 * var(--u));
+  display: block;
+}
+
+#navWordmark {
+  font-size: max(17px, calc(26 * var(--u)));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+#navMenu {
+  position: absolute;
+  top: calc(34 * var(--u));
+  right: calc(42 * var(--u));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: max(11px, calc(12 * var(--u)));
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: none;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#navMenu i {
+  display: inline-block;
+  width: max(16px, calc(20 * var(--u)));
+  height: max(6px, calc(7 * var(--u)));
+  border-top: 1.4px solid var(--ink);
+  border-bottom: 1.4px solid var(--ink);
+}
+
+/* Layer 15: Scroll Hint */
+#hint {
+  position: absolute;
+  inset: auto auto calc(26 * var(--u)) 50%;
+  transform: translateX(-50%);
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: max(10px, calc(11 * var(--u)));
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: var(--ink);
+  opacity: 0.6;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Mobile portrait (< 820px and portrait) */
+#stage.is-mobile #storyVid {
+  height: 54%;
+  bottom: auto;
+}
+
+#stage.is-mobile #storyText {
+  left: 7vw;
+  right: 7vw;
+  top: 56%;
+  width: auto;
+}
+
+#stage.is-mobile #storyPara {
+  max-width: none;
+}
+
+#stage.is-mobile #carControls {
+  gap: 22vw;
+}
+
+#stage.is-mobile #carDesc {
+  white-space: normal;
+  width: 84vw;
+  max-width: 84vw;
+}
+
+#stage.is-mobile #navLang {
+  left: 20px;
+  top: 24px;
+}
+
+#stage.is-mobile #navMenu {
+  right: 20px;
+  top: 24px;
+}
+
+#stage.is-mobile #navBrand {
+  top: 14px;
+}
+
+button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
