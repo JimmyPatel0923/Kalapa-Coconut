@@ -1,0 +1,6 @@
+{
+  "name": "KALAPA Coconut Kaya",
+  "description": "Full-screen, scroll-driven artisanal coconut-jam showcase for KALAPA featuring scroll-scrubbed video, 3D jars with crisp unwrapped labels, pixel dissolves, and editorial story.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
